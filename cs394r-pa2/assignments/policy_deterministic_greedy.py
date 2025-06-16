@@ -12,34 +12,9 @@ class Policy_DeterministicGreedy(Policy):
 
     @override
     def action(self, state: int) -> int:
-        """
-        Chooses the action that maximizes the Q function for the given state.
-
-        Parameters:
-            - state (int): state index
-
-        Returns:
-            - int: index of the action to take
-        """
-
-        ### TODO: Implement the action method ###
-        raise NotImplementedError
-
+        return int(np.argmax(self.Q[state]))
 
     @override
     def action_prob(self, state: int, action: int) -> float:
-        """
-        Returns the probability of taking the action if we are in the given state.
-
-        Since this is a greedy policy, this will be a 1 or a 0.
-
-        Parameters:
-            - state (int): state index
-            - action (int): action index
-
-        Returns:
-            - float: the probability of taking the action in the given state
-        """
-
-        ### TODO: Implement the action_prob method ###
-        raise NotImplementedError
+        best_action = self.action(state)
+        return 1.0 if action == best_action else 0.0

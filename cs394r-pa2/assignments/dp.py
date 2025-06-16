@@ -37,16 +37,29 @@ def value_prediction(
     #####################
 
     P = env.P
-    """Transition Dynamics;  env.P[state][action] returns a list of tuples [(prob, next_state, reward, done)]"""
-    states = env.observation_space.n
-    """Number of states"""
-    actions = env.action_space.n
-    """Number of actions"""
-    V = initV
-    """The V(s) function to estimate"""
-    Q = np.zeros((states, actions))
-    """The Q(s, a) function to estimate"""
+    nS = env.observation_space.n
+    nA = env.action_space.n
+    V = initV.copy()
+    Q = np.zeros((nS, nA))
 
+    while True:
+        delta = 0
+        for s in range(nS):
+            v = V[s]
+            new_v = 0
+            for a in range(nA):
+                pi_a = pi.action_prob(s, a)
+                for prob, next_s, reward, done in P[s][a]:
+                    new_v += pi_a * prob * (reward + gamma * V[next_s])
+            V[s] = new_v
+            delta = max(delta, abs(v - V[s]))
+        if delta < theta:
+            break
+
+        # Calculate Q after V converges
+    for s in range(nS):
+        for a in range(nA):
+            Q[s][a] = sum(prob * (reward + gamma * V[next_s]) for prob, next_s, reward, done in P[s][a])
     return V, Q
 
 def value_iteration(env: gym.Env, initV: np.ndarray, theta: float, gamma: float) -> Tuple[np.array, Policy]:
@@ -69,17 +82,28 @@ def value_iteration(env: gym.Env, initV: np.ndarray, theta: float, gamma: float)
     #    (Both our custom environments and OpenAI Gym environments have this attribute)
     # Hint: Try updating the Q function in the `pi` policy object
     #####################
-    nS: int = env.observation_space.n
-    """Number of states"""
-    nA: int = env.action_space.n
-    """Number of actions"""
-    V: np.ndarray = initV
-    """Initial V values"""
-    Q: np.ndarray = np.zeros((nS, nA))
-    """Initial Q values"""
-    pi: Policy_DeterministicGreedy = Policy_DeterministicGreedy(Q)
-    """Initial policy, you will need to update this policy after each iteration"""
-    P: np.ndarray = env.P
-    """Transition Dynamics;  env.P[state][action] returns a list of tuples [(prob, next_state, reward, done)]"""
+    nS = env.observation_space.n
+    nA = env.action_space.n
+    V = initV.copy()
+    Q = np.zeros((nS, nA))
+    P = env.P
 
+    while True:
+        delta = 0
+        for s in range(nS):
+            v = V[s]
+            V[s] = max(
+                sum(prob * (reward + gamma * V[next_s]) for prob, next_s, reward, done in P[s][a])
+                for a in range(nA)
+            )
+            delta = max(delta, abs(v - V[s]))
+        if delta < theta:
+            break
+
+    # Update Q after V converges
+    for s in range(nS):
+        for a in range(nA):
+            Q[s][a] = sum(prob * (reward + gamma * V[next_s]) for prob, next_s, reward, done in P[s][a])
+
+    # Create deterministic greedy policy
     return V, Policy_DeterministicGreedy(Q)
