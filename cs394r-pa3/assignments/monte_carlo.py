@@ -51,19 +51,13 @@ def off_policy_mc_prediction_weighted_importance_sampling(
     #   -  You can use the `pi.action_prob(state, action)` and `bpi.action_prob(state, action)` methods to get the action probabilities.
 
     for traj in trajs:
-        G = 0.0
-        W = 1.0
-
-        # Traverse the trajectory backwards
+        G, W = 0.0, 1.0
         for s, a, r, _ in reversed(traj):
             G = gamma * G + r
-
             C[s, a] += W
-            Q[s, a] += (W / C[s, a]) * (G - Q[s, a])
-
-            # Update importance sampling ratio for the next step
+            if C[s, a] != 0:
+                Q[s, a] += (W / C[s, a]) * (G - Q[s, a])
             W *= pi.action_prob(s, a) / bpi.action_prob(s, a)
-
             if W == 0:
                 break
 
@@ -121,16 +115,15 @@ def off_policy_mc_prediction_ordinary_importance_sampling(
     #   -  You can use the `pi.action_prob(state, action)` and `bpi.action_prob(state, action)` methods to get the action probabilities.
 
     for traj in trajs:
-        G = 0.0
-        W = 1.0
-
+        G, W = 0.0, 1.0
         for s, a, r, _ in reversed(traj):
             G = gamma * G + r
-
             C[s, a] += 1
-            Q[s, a] += (W * G - Q[s, a]) / C[s, a]
-
-            W *= pi.action_prob(s, a) / bpi.action_prob(s, a)
+            Q[s, a] += (W * (G - Q[s, a])) / C[s, a]
+            b_prob = bpi.action_prob(s, a)
+            if b_prob == 0:
+                break
+            W *= pi.action_prob(s, a) / b_prob
             if W == 0:
                 break
             
