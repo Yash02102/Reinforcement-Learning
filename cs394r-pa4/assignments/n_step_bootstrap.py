@@ -83,42 +83,17 @@ class NStepSARSAHyperparameters(Hyperparameters):
 
 class NStepSARSA(Solver):
     """
-    Solver for N-Step SARSA algorithm, good for discrete state and action spaces.
-
-    Off-policy algorithm, using weighted importance sampling.
+    Off-policy N-step SARSA using weighted importance sampling.
     """
-    def __init__(self, env: gym.Env, hyperparameters: NStepSARSAHyperparameters):
+    def __init__(self, env: gym.Env, hyperparameters):
         super().__init__("NStepSARSA", env, hyperparameters)
-        self.pi = Policy_DeterministicGreedy(np.ones((env.observation_space.n, env.action_space.n)))
+        self.Q = np.zeros((env.observation_space.n, env.action_space.n))
+        self.pi = Policy_DeterministicGreedy(self.Q)
 
     def action(self, state):
-        """
-        Chooses an action based on the current policy.
-
-        Parameters:
-            state (int): The current state
-        
-        Returns:
-            int: The action to take
-        """
         return self.pi.action(state)
 
     def train_episode(self):
-        """
-        Trains the agent for a single episode.
-
-        Returns:
-            float: The total (undiscounted) reward for the episode
-        """
-
-        #####################
-        # TODO: Implement Off Policy n-Step SARSA algorithm
-        #   - Hint: Sutton Book p. 149
-        #   - Hint: You'll need to build your trajectories using a behavior policy (RandomPolicy)
-        #   - Hint: You can use the `pi.action_prob(state, action)` and `bpi.action_prob(state, action)` methods to get the action probabilities.
-        #   - Hint: Be sure to check both terminated and truncated variables.
-        #####################
-
         γ = self.hyperparameters.gamma
         α = self.hyperparameters.alpha
         n = self.hyperparameters.n
@@ -130,18 +105,18 @@ class NStepSARSA(Solver):
 
         S_buf = [S]
         A_buf = [A]
-        R_buf = [0.0]  # dummy to align indices
+        R_buf = [0.0]  # dummy reward for alignment
 
         T = float('inf')
         t = 0
-        episode_return = 0.0
+        total_reward = 0.0
 
         while True:
             if t < T:
-                s_prev, a_prev = S_buf[-1], A_buf[-1]
-                S_next, R, terminated, truncated, _ = env.step(a_prev)
+                prev_action = A_buf[-1]
+                S_next, R, terminated, truncated, _ = env.step(prev_action)
                 done = terminated or truncated
-                episode_return += R
+                total_reward += R
 
                 S_buf.append(S_next)
                 R_buf.append(R)
@@ -149,38 +124,35 @@ class NStepSARSA(Solver):
                 if done:
                     T = t + 1
                 else:
-                    A_next = bpi.action(S_next)
-                    A_buf.append(A_next)
+                    next_action = bpi.action(S_next)
+                    A_buf.append(next_action)
 
-            τ = t - n + 1
-            if τ >= 0:
-                # Compute n-step return
+            tau = t - n + 1
+            if tau >= 0:
+                # Calculate n-step return
                 G = 0.0
-                top = τ + n if T == float('inf') else min(τ + n, int(T))
-                for i in range(τ + 1, top + 1):
-                    G += (γ ** (i - τ - 1)) * R_buf[i]
-                if τ + n < T:
-                    s_boot = S_buf[τ + n]
-                    a_boot = A_buf[τ + n]
+                top = tau + n if T == float('inf') else min(tau + n, int(T))
+                for i in range(tau + 1, top + 1):
+                    G += (γ ** (i - tau - 1)) * R_buf[i]
+                if tau + n < T:
+                    s_boot = S_buf[tau + n]
+                    a_boot = A_buf[tau + n]
                     G += (γ ** n) * self.Q[s_boot, a_boot]
 
-                # Compute importance ratio (errata-adjusted)
-                ρ = 1.0
-                rho_top = τ + n - 1 if T == float('inf') else min(τ + n, int(T)) - 1
-                for i in range(τ + 1, rho_top + 1):
+                # Compute importance weight (errata-corrected)
+                rho = 1.0
+                rho_top = tau + n - 1 if T == float('inf') else top - 1
+                for i in range(tau + 1, rho_top + 1):
                     s_i, a_i = S_buf[i], A_buf[i]
-                    ρ *= self.pi.action_prob(s_i, a_i) / bpi.action_prob(s_i, a_i)
+                    rho *= self.pi.action_prob(s_i, a_i) / bpi.action_prob(s_i, a_i)
 
-                s_tau = S_buf[τ]
-                a_tau = A_buf[τ]
-                self.Q[s_tau, a_tau] += α * ρ * (G - self.Q[s_tau, a_tau])
+                s_tau, a_tau = S_buf[tau], A_buf[tau]
+                self.Q[s_tau, a_tau] += α * rho * (G - self.Q[s_tau, a_tau])
+                self.pi.Q = self.Q  # update greedy policy
 
-                # Greedy target policy update
-                self.pi.Q = self.Q
-
-            if τ == T - 1:
+            if tau == T - 1:
                 break
 
             t += 1
 
-        return episode_return
+        return total_reward
