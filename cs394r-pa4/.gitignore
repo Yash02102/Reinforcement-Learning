@@ -3,3 +3,5 @@ logs
 out/
 runs
 *.mp4
+
+.venv
