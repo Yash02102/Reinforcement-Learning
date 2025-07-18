@@ -31,35 +31,23 @@ def on_policy_n_step_td(
         V (np.ndarray): $v_pi$ function; numpy array shape of [nS]
     """
 
-    #####################
-    # TODO: Implement On Policy n-Step TD algorithm
-    # sampling (Hint: Sutton Book p. 144)
-    #####################
-
     V = np.array(initV)
     for episode in trajs:
-        # unpack episode into separate lists for easy indexing
         states  = [step[0] for step in episode]
-        rewards = [step[2] for step in episode]  # r_{t+1}
-        states.append(episode[-1][3])            # append final s_T for bootstrap
+        rewards = [step[2] for step in episode]
+        states.append(episode[-1][3])
 
-        T = len(rewards)               # number of real rewards in episode
+        T = len(rewards)
 
-        # iterate over each time-step t of the episode
         for t in range(T):
-            # compute n-step return G_t^{(n)}
             G = 0.0
-            # last index of real reward we will include
             upper = min(t + n, T)
             for k in range(t, upper):
-                # reward at step k contributes γ^{k-t} * R_{k+1}
                 G += (gamma ** (k - t)) * rewards[k]
 
-            # add bootstrap term if episode not finished within n steps
             if t + n < T:
                 G += (gamma ** n) * V[states[t + n]]
 
-            # ordinary TD update
             s_t = states[t]
             V[s_t] += alpha * (G - V[s_t])
 
@@ -105,7 +93,7 @@ class NStepSARSA(Solver):
 
         S_buf = [S]
         A_buf = [A]
-        R_buf = [0.0]  # dummy reward for alignment
+        R_buf = [0.0]
 
         T = float('inf')
         t = 0
@@ -129,17 +117,15 @@ class NStepSARSA(Solver):
 
             tau = t - n + 1
             if tau >= 0:
-                # Calculate n-step return
                 G = 0.0
                 top = tau + n if T == float('inf') else min(tau + n, int(T))
                 for i in range(tau + 1, top + 1):
                     G += (gama ** (i - tau - 1)) * R_buf[i]
                 if tau + n < T:
                     s_boot = S_buf[tau + n]
-                    a_boot = A_buf[tau + n]
+                    a_boot = self.pi.action(s_boot)
                     G += (gama ** n) * self.Q[s_boot, a_boot]
 
-                # Compute importance weight (errata-corrected)
                 rho = 1.0
                 rho_top = tau + n - 1 if T == float('inf') else top - 1
                 for i in range(tau + 1, rho_top + 1):
@@ -148,11 +134,11 @@ class NStepSARSA(Solver):
 
                 s_tau, a_tau = S_buf[tau], A_buf[tau]
                 self.Q[s_tau, a_tau] += alpha * rho * (G - self.Q[s_tau, a_tau])
-                self.pi.Q = self.Q  # update greedy policy
+                self.pi.Q = self.Q
 
             if tau == T - 1:
                 break
 
             t += 1
 
-        return total_reward     
+        return total_reward   
