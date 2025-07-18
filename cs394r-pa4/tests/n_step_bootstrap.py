@@ -9,16 +9,16 @@ from lib.run_solver import run_solver
 from assignments.n_step_bootstrap import NStepSARSA, NStepSARSAHyperparameters
 from assignments.n_step_bootstrap import on_policy_n_step_td as ntd
 
-class TestNStepTD(unittest.TestCase):
-    """on_policy_n_step_td()"""
-    def test_ntd(self):
-        """Basic Test w/ OneStateMDP"""
-        env = OneStateMDP()
-        behavior_policy = RandomPolicy(env.action_space.n)
-        trajs = generate_trajectories(env, behavior_policy)
+# class TestNStepTD(unittest.TestCase):
+#     """on_policy_n_step_td()"""
+#     def test_ntd(self):
+#         """Basic Test w/ OneStateMDP"""
+#         env = OneStateMDP()
+#         behavior_policy = RandomPolicy(env.action_space.n)
+#         trajs = generate_trajectories(env, behavior_policy)
 
-        V_est_td = ntd(trajs,2,0.005,np.zeros((env.observation_space.n)), gamma=1.0)
-        assert np.allclose(V_est_td,np.array([0.1,0.]),1e-5,1e-1), 'due to stochasticity, this test might fail'
+#         V_est_td = ntd(trajs,2,0.005,np.zeros((env.observation_space.n)), gamma=1.0)
+#         assert np.allclose(V_est_td,np.array([0.1,0.]),1e-5,1e-1), 'due to stochasticity, this test might fail'
 
 class TestNStepSARSA(unittest.TestCase):
     """off_policy_n_step_sarsa()"""

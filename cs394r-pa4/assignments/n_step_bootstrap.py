@@ -94,8 +94,8 @@ class NStepSARSA(Solver):
         return self.pi.action(state)
 
     def train_episode(self):
-        γ = self.hyperparameters.gamma
-        α = self.hyperparameters.alpha
+        gama = self.hyperparameters.gamma
+        alpha = self.hyperparameters.alpha
         n = self.hyperparameters.n
         env = self.env
         bpi = RandomPolicy(env.action_space.n)
@@ -133,11 +133,11 @@ class NStepSARSA(Solver):
                 G = 0.0
                 top = tau + n if T == float('inf') else min(tau + n, int(T))
                 for i in range(tau + 1, top + 1):
-                    G += (γ ** (i - tau - 1)) * R_buf[i]
+                    G += (gama ** (i - tau - 1)) * R_buf[i]
                 if tau + n < T:
                     s_boot = S_buf[tau + n]
                     a_boot = A_buf[tau + n]
-                    G += (γ ** n) * self.Q[s_boot, a_boot]
+                    G += (gama ** n) * self.Q[s_boot, a_boot]
 
                 # Compute importance weight (errata-corrected)
                 rho = 1.0
@@ -147,7 +147,7 @@ class NStepSARSA(Solver):
                     rho *= self.pi.action_prob(s_i, a_i) / bpi.action_prob(s_i, a_i)
 
                 s_tau, a_tau = S_buf[tau], A_buf[tau]
-                self.Q[s_tau, a_tau] += α * rho * (G - self.Q[s_tau, a_tau])
+                self.Q[s_tau, a_tau] += alpha * rho * (G - self.Q[s_tau, a_tau])
                 self.pi.Q = self.Q  # update greedy policy
 
             if tau == T - 1:
@@ -155,4 +155,4 @@ class NStepSARSA(Solver):
 
             t += 1
 
-        return total_reward
+        return total_reward     
