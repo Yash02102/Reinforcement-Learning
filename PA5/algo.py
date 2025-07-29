@@ -50,6 +50,7 @@ def semi_gradient_n_step_td(
     output:
         None
     """
+    env.seed(0)
     for _ in range(num_episode):
         state = env.reset()
         states = [state]
