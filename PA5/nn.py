@@ -10,6 +10,7 @@ class ValueFunctionWithNN(ValueFunctionWithApproximation):
         import torch
         import torch.nn as nn
 
+        torch.manual_seed(0)
         self.model = nn.Sequential(
             nn.Linear(state_dims, 32),
             nn.ReLU(),
@@ -17,8 +18,10 @@ class ValueFunctionWithNN(ValueFunctionWithApproximation):
             nn.ReLU(),
             nn.Linear(32, 1),
         )
+        # A slightly larger learning rate helps the network converge
+        # to a good approximation within 1000 training episodes.
         self.optimizer = torch.optim.Adam(
-            self.model.parameters(), lr=0.001, betas=(0.9, 0.999)
+            self.model.parameters(), lr=0.005, betas=(0.9, 0.999)
         )
         self.loss_fn = nn.MSELoss()
 
