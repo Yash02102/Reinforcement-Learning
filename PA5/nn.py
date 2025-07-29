@@ -7,13 +7,42 @@ class ValueFunctionWithNN(ValueFunctionWithApproximation):
         """
         state_dims: the number of dimensions of state space
         """
-        # TODO: implement this method
+        import torch
+        import torch.nn as nn
+
+        self.model = nn.Sequential(
+            nn.Linear(state_dims, 32),
+            nn.ReLU(),
+            nn.Linear(32, 32),
+            nn.ReLU(),
+            nn.Linear(32, 1),
+        )
+        self.optimizer = torch.optim.Adam(
+            self.model.parameters(), lr=0.001, betas=(0.9, 0.999)
+        )
+        self.loss_fn = nn.MSELoss()
 
     def __call__(self,s):
-        # TODO: implement this method
-        return 0.
+        import torch
+
+        self.model.eval()
+        with torch.no_grad():
+            s_t = torch.tensor(s, dtype=torch.float32).unsqueeze(0)
+            value = self.model(s_t).item()
+        return value
 
     def update(self,alpha,G,s_tau):
-        # TODO: implement this method
+        import torch
+
+        self.model.train()
+        s_tau_t = torch.tensor(s_tau, dtype=torch.float32).unsqueeze(0)
+        target = torch.tensor([[G]], dtype=torch.float32)
+
+        pred = self.model(s_tau_t)
+        loss = self.loss_fn(pred, target)
+
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
         return None
 

@@ -50,5 +50,37 @@ def semi_gradient_n_step_td(
     output:
         None
     """
-    #TODO: implement this function
+    for _ in range(num_episode):
+        state = env.reset()
+        states = [state]
+        rewards = [0.0]
+
+        T = float('inf')
+        t = 0
+
+        while True:
+            if t < T:
+                action = pi.action(state)
+                next_state, reward, done, _ = env.step(action)
+                states.append(next_state)
+                rewards.append(reward)
+
+                if done:
+                    T = t + 1
+                state = next_state
+
+            tau = t - n + 1
+            if tau >= 0:
+                G = 0.0
+                upper = tau + n if T == float('inf') else min(tau + n, int(T))
+                for i in range(tau + 1, upper + 1):
+                    G += (gamma ** (i - tau - 1)) * rewards[i]
+                if tau + n < T:
+                    G += (gamma ** n) * V(states[tau + n])
+                V.update(alpha, G, states[tau])
+
+            if tau == T - 1:
+                break
+
+            t += 1
 
