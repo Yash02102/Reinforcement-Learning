@@ -57,10 +57,10 @@ class StateActionFeatureVectorWithTile():
         return feature
 
 def SarsaLambda(
-    env, # openai gym environment
-    gamma:float, # discount factor
-    lam:float, # decay rate
-    alpha:float, # step size
+    env,
+    gamma:float,
+    lam:float,
+    alpha:float,
     X:StateActionFeatureVectorWithTile,
     num_episode:int,
 ) -> np.array:

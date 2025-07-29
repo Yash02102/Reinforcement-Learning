@@ -29,18 +29,6 @@ class PiApproximationWithNN():
             self.model.parameters(), lr=alpha, betas=(0.9, 0.999)
         )
 
-        # Tips for TF users: You will need a function that collects the probability of action taken
-        # actions; i.e. you need something like
-        #
-            # pi(.|s_t) = tf.constant([[.3,.6,.1], [.4,.4,.2]])
-            # a_t = tf.constant([1, 2])
-            # pi(a_t|s_t) =  [.6,.2]
-        #
-        # To implement this, you need a tf.gather_nd operation. You can use implement this by,
-        #
-            # tf.gather_nd(pi,tf.stack([tf.range(tf.shape(a_t)[0]),a_t],axis=1)),
-        # assuming len(pi) == len(a_t) == batch_size
-
     def __call__(self,s) -> int:
         import torch
 

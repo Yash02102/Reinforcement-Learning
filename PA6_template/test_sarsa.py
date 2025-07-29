@@ -35,8 +35,8 @@ def test_sarsa_lamda():
 
     Gs = [_eval() for _ in  range(100)]
     _eval(True)
-
-    assert np.max(Gs) >= -110.0, 'fail to solve mountaincar'
+    t = np.mean(Gs)
+    assert t >= -110.0, 'fail to solve mountaincar'
 
 if __name__ == "__main__":
     test_sarsa_lamda()
