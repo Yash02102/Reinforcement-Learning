@@ -33,6 +33,3 @@ The code is intentionally compact. It is meant for learning, debugging, and exte
 3. Modify rewards or grid size in `src/rl_lab/gridworld.py`.
 4. Add a new control algorithm under `src/rl_lab/` and compare it in `experiments/`.
 
-## Public-Repo Notes
-
-This repo is structured as a general learning lab. Generated caches, course-specific scaffolds, and submission-style files are intentionally excluded.
